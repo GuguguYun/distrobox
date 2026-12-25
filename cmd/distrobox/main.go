@@ -21,6 +21,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"os"
 	"os/signal"
@@ -28,10 +29,18 @@ import (
 
 	"github.com/89luca89/distrobox/internal/cli"
 	"github.com/89luca89/distrobox/pkg/config"
+	"github.com/89luca89/distrobox/pkg/containermanager"
 )
 
 func main() {
 	if err := run(); err != nil {
+		// The command run by enter/ephemeral failed: exit with its status,
+		// like the shell implementation did, instead of logging an error
+		// and exiting with 1.
+		var exitErr *containermanager.ExitError
+		if errors.As(err, &exitErr) {
+			os.Exit(exitErr.Code)
+		}
 		log.Fatal(err)
 	}
 }
